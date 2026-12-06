@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>JaiBhajarang Mobiles - Rate & Win</title>
   <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
   <style>
     #wheelCanvas {
       filter: drop-shadow(0 12px 25px rgba(0,0,0,0.6));
@@ -21,8 +22,8 @@
 <body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col items-center justify-center p-3 font-sans antialiased selection:bg-amber-500 selection:text-black">
 
   <div class="w-full max-w-sm my-auto">
-    
-    <!-- 1. PHONE NUMBER INPUT -->
+
+    <!-- 1. GOOGLE SIGN-IN + PHONE NUMBER INPUT -->
     <div id="screenEntry" class="bg-slate-900 border border-slate-800 rounded-3xl p-6 shadow-2xl text-center space-y-5">
       <div class="w-16 h-16 bg-amber-500/10 text-amber-400 border border-amber-500/20 rounded-2xl flex items-center justify-center mx-auto text-3xl font-black">
         🎁
@@ -36,32 +37,57 @@
         </p>
       </header>
 
-      <div class="space-y-1.5 text-left pt-1">
+      <!-- Step 1: 1-Tap Google Sign-In -->
+      <div class="space-y-2 text-left">
+        <label class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
+          Step 1: Verify Google Account (1-Tap)
+        </label>
+
+        <div id="googleSignInBox" class="bg-slate-950 border border-slate-800 rounded-2xl p-3 flex flex-col items-center justify-center min-h-[60px]">
+          <div id="googleBtnContainer" class="w-full flex justify-center"></div>
+          <p id="googleStatusText" class="text-[10px] text-slate-500 mt-1.5 text-center">
+            Tap above to auto-detect your Google email
+          </p>
+        </div>
+
+        <div id="googleVerifiedBadge" class="hidden bg-emerald-500/10 border border-emerald-500/30 rounded-2xl p-3 flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <span class="w-6 h-6 rounded-full bg-emerald-500/20 text-emerald-400 flex items-center justify-center text-xs font-bold shrink-0">✓</span>
+            <div class="min-w-0">
+              <p class="text-[10px] text-emerald-400 font-bold uppercase tracking-wider">Google Account Verified</p>
+              <p id="verifiedEmailText" class="text-xs text-white font-mono truncate"></p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Step 2: Phone Number Input -->
+      <div class="space-y-1.5 text-left">
         <label for="userPhone" class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
-          Mobile Number (For Bill & Gift Verification)
+          Step 2: Mobile Number (For Bill & Gift Verification)
         </label>
         <div class="flex items-center bg-slate-950 border border-slate-800 rounded-2xl p-2.5 focus-within:border-amber-500 transition-colors">
           <span class="text-slate-400 text-sm font-semibold px-2 border-r border-slate-800">+91</span>
-          <input 
-            type="tel" 
-            id="userPhone" 
+          <input
+            type="tel"
+            id="userPhone"
             name="tel"
-            autocomplete="tel-national" 
-            inputmode="numeric" 
-            maxlength="10" 
-            placeholder="Tap to autofill or type" 
+            autocomplete="tel-national"
+            inputmode="numeric"
+            maxlength="10"
+            placeholder="Tap to autofill or type"
             class="w-full bg-transparent px-3 text-sm text-white focus:outline-none font-mono"
           />
         </div>
-        <p class="text-[10px] text-slate-500">Your gift voucher will be linked to this number.</p>
+        <p class="text-[10px] text-slate-500">Your gift voucher will be linked to this email & number.</p>
         <p id="errorMsg" class="text-rose-400 text-xs hidden"></p>
       </div>
 
-      <button id="submitBtn" onclick="handleReviewAndProceed()" class="w-full bg-gradient-to-r from-amber-500 to-yellow-600 hover:from-amber-600 hover:to-yellow-700 py-3.5 rounded-2xl text-slate-950 font-black text-sm tracking-wide shadow-lg shadow-amber-500/20 active:scale-[0.98] transition-all">
+      <button id="submitBtn" onclick="handleReviewAndProceed()" class="w-full bg-gradient-to-r from-amber-500 to-yellow-600 hover:from-amber-600 hover:to-yellow-700 py-3.5 rounded-2xl text-slate-950 font-black text-sm tracking-wide shadow-lg shadow-amber-500/20 active:scale-[0.98] transition-all disabled:opacity-50 disabled:cursor-not-allowed">
         Rate on Google & Spin Wheel ➔
       </button>
 
-      <p class="text-[10px] text-slate-500">1 review reward per customer / bill.</p>
+      <p class="text-[10px] text-slate-500">1 review reward per customer / email / device.</p>
     </div>
 
     <!-- 2. 8-SLICE LUCKY WHEEL -->
@@ -112,6 +138,10 @@
           <span class="text-slate-400 text-[10px]">REGISTERED PHONE:</span>
           <span id="rewardPhone" class="text-white font-bold"></span>
         </div>
+        <div class="flex justify-between items-center pt-0.5 gap-2">
+          <span class="text-slate-400 text-[10px] shrink-0">EMAIL ID:</span>
+          <span id="rewardEmail" class="text-emerald-400 font-bold truncate"></span>
+        </div>
       </div>
 
       <div class="bg-amber-500/5 border border-amber-500/20 p-3 rounded-xl text-left space-y-1">
@@ -131,9 +161,7 @@
           ⚠️ Already Claimed
         </span>
         <h2 class="text-xl font-bold text-white pt-1">Reward Already Issued</h2>
-        <p class="text-xs text-slate-400 leading-relaxed">
-          Our records show this mobile number (<span id="blockedPhone" class="font-mono text-white font-bold"></span>) has already received their gift:
-        </p>
+        <p id="blockedReasonText" class="text-xs text-slate-400 leading-relaxed"></p>
       </header>
 
       <div class="bg-gradient-to-b from-slate-950 to-slate-900 border border-slate-800 rounded-2xl p-4 flex flex-col items-center justify-center">
@@ -150,12 +178,20 @@
           <span id="blockedToken" class="text-amber-400 font-black text-xs tracking-wider"></span>
         </div>
         <div class="flex justify-between items-center border-t border-slate-800/80 pt-1 mt-1">
+          <span class="text-slate-400 text-[10px]">PHONE:</span>
+          <span id="blockedPhone" class="text-white font-bold"></span>
+        </div>
+        <div class="flex justify-between items-center border-t border-slate-800/80 pt-1 mt-1 gap-2">
+          <span class="text-slate-400 text-[10px] shrink-0">EMAIL ID:</span>
+          <span id="blockedEmail" class="text-rose-300 font-bold truncate"></span>
+        </div>
+        <div class="flex justify-between items-center border-t border-slate-800/80 pt-1 mt-1">
           <span class="text-slate-400 text-[10px]">STATUS:</span>
           <span class="text-emerald-400 font-bold text-[10px]">REDEEMED AT COUNTER</span>
         </div>
       </div>
 
-      <p class="text-[10px] text-slate-500">Only 1 review gift is allowed per customer / bill.</p>
+      <p class="text-[10px] text-slate-500">Only 1 review gift is allowed per customer / email / device.</p>
     </div>
 
   </div>
@@ -163,6 +199,8 @@
   <script>
     const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbx1aw2n5b2B0wEEt1nyvUfO-SSsnERvyRaClJPTmJq84gJPEh3sYOXSVJVNzlc2nYBqpA/exec";
     const GOOGLE_REVIEW_URL = "https://www.google.com/search?q=Jaibhajarang+Mobiles+Sales+and+Service+Karimnagar#lrd=0x3bccd91aa5398eb9:0xde16e64f2d90bef1,3";
+    const GOOGLE_CLIENT_ID = "114561677075-kupugje9mjgprqrev211oclurog2f4q0.apps.googleusercontent.com";
+    const DEVICE_CLAIM_KEY = "jbm_device_claim_v1";
 
     const PRIZES = [
       { text: "Ear Phones", color: "#f59e0b", image: "earphones.png.png" },
@@ -205,10 +243,151 @@
     }
 
     let currentPhone = "";
+    let currentEmail = "";
     let isSpinning = false;
     let hasRecordedWinner = false;
     let selectedPrizeIndex = 0;
 
+    // --- MULTI-LAYER DEVICE LOCK (localStorage + Cookie + IndexedDB) ---
+    function openClaimDB() {
+      return new Promise((resolve) => {
+        if (!window.indexedDB) return resolve(null);
+        const req = indexedDB.open("jbm_rewards_db", 1);
+        req.onupgradeneeded = () => {
+          const db = req.result;
+          if (!db.objectStoreNames.contains("claims")) {
+            db.createObjectStore("claims");
+          }
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => resolve(null);
+      });
+    }
+
+    async function saveDeviceClaim(claimObj) {
+      const payload = JSON.stringify(claimObj);
+      try { localStorage.setItem(DEVICE_CLAIM_KEY, payload); } catch (e) {}
+      try {
+        document.cookie = `${DEVICE_CLAIM_KEY}=${encodeURIComponent(payload)}; max-age=31536000; path=/; SameSite=Lax`;
+      } catch (e) {}
+      try {
+        const db = await openClaimDB();
+        if (db) {
+          const tx = db.transaction("claims", "readwrite");
+          tx.objectStore("claims").put(claimObj, DEVICE_CLAIM_KEY);
+        }
+      } catch (e) {}
+    }
+
+    async function getDeviceClaim() {
+      // 1. Check localStorage
+      try {
+        const raw = localStorage.getItem(DEVICE_CLAIM_KEY);
+        if (raw) return JSON.parse(raw);
+      } catch (e) {}
+
+      // 2. Check Cookie
+      try {
+        const match = document.cookie.match(new RegExp("(?:^|; )" + DEVICE_CLAIM_KEY + "=([^;]*)"));
+        if (match) return JSON.parse(decodeURIComponent(match[1]));
+      } catch (e) {}
+
+      // 3. Check IndexedDB
+      try {
+        const db = await openClaimDB();
+        if (db) {
+          return await new Promise((resolve) => {
+            const tx = db.transaction("claims", "readonly");
+            const req = tx.objectStore("claims").get(DEVICE_CLAIM_KEY);
+            req.onsuccess = () => resolve(req.result || null);
+            req.onerror = () => resolve(null);
+          });
+        }
+      } catch (e) {}
+
+      return null;
+    }
+
+    async function clearDeviceClaim() {
+      try { localStorage.removeItem(DEVICE_CLAIM_KEY); } catch (e) {}
+      try { document.cookie = `${DEVICE_CLAIM_KEY}=; max-age=0; path=/; SameSite=Lax`; } catch (e) {}
+      try {
+        const db = await openClaimDB();
+        if (db) {
+          const tx = db.transaction("claims", "readwrite");
+          tx.objectStore("claims").delete(DEVICE_CLAIM_KEY);
+        }
+      } catch (e) {}
+    }
+
+    // --- GOOGLE SIGN-IN HELPERS ---
+    function decodeJwtPayload(token) {
+      const base64Url = token.split('.')[1];
+      const base64 = base64Url.replace(/-/g, '+').replace(/_/g, '/');
+      const jsonPayload = decodeURIComponent(
+        atob(base64)
+          .split('')
+          .map((c) => '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2))
+          .join('')
+      );
+      return JSON.parse(jsonPayload);
+    }
+
+    function initGoogleSignIn() {
+      if (!window.google || !google.accounts || !google.accounts.id) {
+        setTimeout(initGoogleSignIn, 300);
+        return;
+      }
+      google.accounts.id.initialize({
+        client_id: GOOGLE_CLIENT_ID,
+        callback: handleGoogleCredential,
+        auto_select: false
+      });
+
+      const container = document.getElementById("googleBtnContainer");
+      google.accounts.id.renderButton(container, {
+        theme: "filled_black",
+        size: "large",
+        shape: "pill",
+        text: "continue_with",
+        width: 280
+      });
+
+      // Also show One-Tap prompt if available
+      google.accounts.id.prompt();
+    }
+
+    async function handleGoogleCredential(response) {
+      const errorMsg = document.getElementById('errorMsg');
+      try {
+        const payload = decodeJwtPayload(response.credential);
+        const email = String(payload.email || "").trim().toLowerCase();
+        if (!email) {
+          errorMsg.textContent = "Could not read your Google email. Please try again.";
+          errorMsg.classList.remove('hidden');
+          return;
+        }
+
+        currentEmail = email;
+        errorMsg.classList.add('hidden');
+
+        // Show verified badge immediately
+        document.getElementById('googleSignInBox').classList.add('hidden');
+        document.getElementById('verifiedEmailText').textContent = currentEmail;
+        document.getElementById('googleVerifiedBadge').classList.remove('hidden');
+
+        // Immediately check Google Sheet for this email
+        const res = await fetch(`${SCRIPT_URL}?action=CHECK&email=${encodeURIComponent(currentEmail)}&_t=${Date.now()}`);
+        const data = await res.json();
+        if (data.exists) {
+          showAlreadyClaimedScreen(data, "email");
+        }
+      } catch (err) {
+        console.warn("Google Sign-In / check error:", err);
+      }
+    }
+
+    // --- WHEEL DRAWING ---
     const canvas = document.getElementById("wheelCanvas");
     const ctx = canvas.getContext("2d");
     const numSlices = PRIZES.length;
@@ -224,8 +403,32 @@
       };
     });
 
-    window.addEventListener('DOMContentLoaded', () => {
+    window.addEventListener('DOMContentLoaded', async () => {
       drawWheel();
+
+      // Check if this mobile device already claimed a reward earlier
+      const localClaim = await getDeviceClaim();
+      if (localClaim && (localClaim.email || localClaim.phone)) {
+        try {
+          const checkUrl = `${SCRIPT_URL}?action=CHECK&phone=${encodeURIComponent(localClaim.phone || "")}&email=${encodeURIComponent(localClaim.email || "")}&_t=${Date.now()}`;
+          const res = await fetch(checkUrl);
+          const data = await res.json();
+
+          if (data.exists) {
+            showAlreadyClaimedScreen(data, "device");
+            return;
+          } else {
+            // Row was removed from Google Sheet by shop owner -> allow spin again
+            await clearDeviceClaim();
+          }
+        } catch (err) {
+          // Offline fallback: keep device blocked using cached claim
+          showAlreadyClaimedScreen(localClaim, "device");
+          return;
+        }
+      }
+
+      initGoogleSignIn();
     });
 
     function drawWheel() {
@@ -293,11 +496,18 @@
       const errorMsg = document.getElementById('errorMsg');
       const submitBtn = document.getElementById('submitBtn');
 
+      if (!currentEmail) {
+        errorMsg.textContent = "Please tap 'Continue with Google' first to verify your email ID.";
+        errorMsg.classList.remove('hidden');
+        return;
+      }
+
       if (!/^[6-9]\d{9}$/.test(phoneInput)) {
         errorMsg.textContent = "Please enter a valid 10-digit mobile number.";
         errorMsg.classList.remove('hidden');
         return;
       }
+
       errorMsg.classList.add('hidden');
       currentPhone = phoneInput;
       hasRecordedWinner = false;
@@ -306,21 +516,37 @@
       submitBtn.textContent = "Checking records...";
 
       try {
-        // Cache-busting timestamp ensures live check directly against Google Sheets
-        const response = await fetch(`${SCRIPT_URL}?action=CHECK&phone=${currentPhone}&_t=${Date.now()}`);
+        // Check 1: Device lock (even if user cleared or used different phone/email)
+        const localClaim = await getDeviceClaim();
+        if (localClaim && (localClaim.email || localClaim.phone)) {
+          const devRes = await fetch(`${SCRIPT_URL}?action=CHECK&phone=${encodeURIComponent(localClaim.phone || "")}&email=${encodeURIComponent(localClaim.email || "")}&_t=${Date.now()}`);
+          const devData = await devRes.json();
+          if (devData.exists) {
+            showAlreadyClaimedScreen(devData, "device");
+            submitBtn.disabled = false;
+            submitBtn.textContent = "Rate on Google & Spin Wheel ➔";
+            return;
+          } else {
+            await clearDeviceClaim();
+          }
+        }
+
+        // Check 2: Live Google Sheet check for current email + current phone
+        const response = await fetch(`${SCRIPT_URL}?action=CHECK&phone=${encodeURIComponent(currentPhone)}&email=${encodeURIComponent(currentEmail)}&_t=${Date.now()}`);
         const data = await response.json();
 
         if (data.exists) {
-          showAlreadyClaimedScreen(data);
+          showAlreadyClaimedScreen(data, data.matchedBy || "email");
           submitBtn.disabled = false;
           submitBtn.textContent = "Rate on Google & Spin Wheel ➔";
           return;
-        } else {
-          // If deleted from Google Sheet, purge any local cache so it allows the spin
-          localStorage.removeItem('jbm_claim_' + currentPhone);
         }
       } catch (err) {
-        console.warn("Live check notice:", err);
+        errorMsg.textContent = "Connection issue while checking records. Please check internet and try again.";
+        errorMsg.classList.remove('hidden');
+        submitBtn.disabled = false;
+        submitBtn.textContent = "Rate on Google & Spin Wheel ➔";
+        return;
       }
 
       submitBtn.disabled = false;
@@ -332,10 +558,24 @@
       document.getElementById('screenWheel').classList.remove('hidden');
     }
 
-    function showAlreadyClaimedScreen(data) {
+    function showAlreadyClaimedScreen(data, reasonType) {
       document.getElementById('screenEntry').classList.add('hidden');
       document.getElementById('screenWheel').classList.add('hidden');
-      document.getElementById('blockedPhone').textContent = data.phone || currentPhone;
+
+      const phone = data.phone || currentPhone || "-";
+      const email = data.email || currentEmail || "-";
+      const reasonEl = document.getElementById('blockedReasonText');
+
+      if (reasonType === "device") {
+        reasonEl.innerHTML = `You have already given a rating from this mobile device using Email ID (<span class="font-mono text-white font-bold">${email}</span>):`;
+      } else if (reasonType === "email") {
+        reasonEl.innerHTML = `Already given rating using this Email ID (<span class="font-mono text-white font-bold">${email}</span>):`;
+      } else {
+        reasonEl.innerHTML = `Our records show this mobile number (<span class="font-mono text-white font-bold">${phone}</span>) has already received their gift:`;
+      }
+
+      document.getElementById('blockedPhone').textContent = phone;
+      document.getElementById('blockedEmail').textContent = email;
       document.getElementById('blockedPrizeName').textContent = data.prize || "In-store Accessory";
       document.getElementById('blockedToken').textContent = data.token || "#JBM-CLAIMED";
       document.getElementById('blockedDate').textContent = data.date ? `Redeemed on: ${data.date}` : "";
@@ -397,14 +637,24 @@
       const wonPrize = PRIZES[selectedPrizeIndex];
       const token = "#JBM-" + Math.floor(1000 + Math.random() * 9000);
 
-      // Save directly into Google Sheet
-      fetch(`${SCRIPT_URL}?action=RECORD&phone=${encodeURIComponent(currentPhone)}&prize=${encodeURIComponent(wonPrize.text)}&token=${encodeURIComponent(token)}`)
+      // Save into Google Sheet (with Email ID)
+      fetch(`${SCRIPT_URL}?action=RECORD&phone=${encodeURIComponent(currentPhone)}&email=${encodeURIComponent(currentEmail)}&prize=${encodeURIComponent(wonPrize.text)}&token=${encodeURIComponent(token)}`)
         .catch(err => console.error(err));
+
+      // Lock this mobile browser across localStorage + Cookie + IndexedDB
+      saveDeviceClaim({
+        phone: currentPhone,
+        email: currentEmail,
+        prize: wonPrize.text,
+        token: token,
+        date: new Date().toLocaleDateString("en-IN")
+      });
 
       // Update Winner Podium
       document.getElementById('rewardImg').src = wonPrize.image;
       document.getElementById('rewardName').textContent = wonPrize.text;
       document.getElementById('rewardPhone').textContent = currentPhone;
+      document.getElementById('rewardEmail').textContent = currentEmail;
       document.getElementById('tokenCode').textContent = token;
 
       document.getElementById('screenWheel').classList.add('hidden');
